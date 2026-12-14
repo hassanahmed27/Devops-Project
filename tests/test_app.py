@@ -36,6 +36,18 @@ def test_add_book(client):
     assert response.status_code == 200
     assert b"Clean Code" in response.data
     assert b"Available" in response.data
+    assert b'Book &#34;Clean Code&#34; added.' in response.data  # success flash
+
+
+def test_empty_state_shown(client):
+    response = client.get("/")
+    assert b"No books yet." in response.data
+
+
+def test_summary_counts(client):
+    database.add_book("Book One", "Author A")
+    database.add_book("Book Two", "Author B")
+    assert database.get_stats() == {"total": 2, "available": 2, "issued": 0}
 
 
 def test_empty_title_rejected(client):
@@ -51,4 +63,5 @@ def test_delete_book(client):
 
     response = client.post(f"/delete/{book_id}", follow_redirects=True)
     assert response.status_code == 200
+    assert b"Book deleted." in response.data
     assert database.get_all_books() == []

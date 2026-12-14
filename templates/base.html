@@ -7,10 +7,20 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <header>
-        <h1>Library Management System</h1>
+    <header class="site-header">
+        <div class="container">
+            <h1>Library Management System</h1>
+        </div>
     </header>
-    <main>
+
+    <main class="container">
+        {# Show flash messages (success or error) on every page. #}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
         {% block content %}{% endblock %}
     </main>
 </body>
