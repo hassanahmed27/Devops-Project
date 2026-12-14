@@ -43,7 +43,8 @@
                     <th>Title</th>
                     <th>Author</th>
                     <th>Status</th>
-                    <th>Action</th>
+                    <th>Borrower</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -55,11 +56,25 @@
                     <td>
                         <span class="badge badge-{{ book['status'] | lower }}">{{ book["status"] }}</span>
                     </td>
+                    <td>{{ book["borrower"] or "—" }}</td>
                     <td>
-                        <form action="{{ url_for('delete', book_id=book['id']) }}" method="post">
-                            <button type="submit" class="btn btn-danger"
-                                    onclick="return confirm('Delete this book?')">Delete</button>
-                        </form>
+                        <div class="actions">
+                            {% if book["status"] == "Available" %}
+                            <form action="{{ url_for('issue', book_id=book['id']) }}" method="post" class="issue-form">
+                                <input type="text" name="borrower" placeholder="Borrower name"
+                                       aria-label="Borrower name" required>
+                                <button type="submit" class="btn btn-small btn-issue">Issue</button>
+                            </form>
+                            <form action="{{ url_for('delete', book_id=book['id']) }}" method="post">
+                                <button type="submit" class="btn btn-small btn-danger"
+                                        onclick="return confirm('Delete this book?')">Delete</button>
+                            </form>
+                            {% else %}
+                            <form action="{{ url_for('return_book', book_id=book['id']) }}" method="post">
+                                <button type="submit" class="btn btn-small btn-return">Return</button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

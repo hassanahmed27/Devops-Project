@@ -15,7 +15,7 @@ def get_connection():
 
 
 def init_db():
-    """Create the books table if it does not exist yet."""
+    """Create the books table, and add new columns to an old database."""
     conn = get_connection()
     conn.execute(
         """
@@ -23,10 +23,19 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             author TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'Available'
+            status TEXT NOT NULL DEFAULT 'Available',
+            borrower TEXT
         )
         """
     )
+
+    # Simple migration: a database made in Milestone 1 has no borrower column.
+    # PRAGMA table_info lists the existing columns; we add borrower only if missing,
+    # so old books are kept and nothing breaks.
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(books)")]
+    if "borrower" not in columns:
+        conn.execute("ALTER TABLE books ADD COLUMN borrower TEXT")
+
     conn.commit()
     conn.close()
 
@@ -58,7 +67,35 @@ def add_book(title, author):
 
 
 def delete_book(book_id):
+    """Delete a book only if it is Available. Returns True if a row was deleted."""
     conn = get_connection()
-    conn.execute("DELETE FROM books WHERE id = ?", (book_id,))
+    cursor = conn.execute(
+        "DELETE FROM books WHERE id = ? AND status = ?", (book_id, "Available")
+    )
     conn.commit()
     conn.close()
+    return cursor.rowcount == 1
+
+
+def issue_book(book_id, borrower):
+    """Issue an Available book. Returns False if it was already issued or missing."""
+    conn = get_connection()
+    cursor = conn.execute(
+        "UPDATE books SET status = ?, borrower = ? WHERE id = ? AND status = ?",
+        ("Issued", borrower, book_id, "Available"),
+    )
+    conn.commit()
+    conn.close()
+    return cursor.rowcount == 1
+
+
+def return_book(book_id):
+    """Return an Issued book. Returns False if it was not issued."""
+    conn = get_connection()
+    cursor = conn.execute(
+        "UPDATE books SET status = ?, borrower = NULL WHERE id = ? AND status = ?",
+        ("Available", book_id, "Issued"),
+    )
+    conn.commit()
+    conn.close()
+    return cursor.rowcount == 1
