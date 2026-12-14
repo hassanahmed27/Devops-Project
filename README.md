@@ -1,5 +1,7 @@
 # Library Management System
 
+[![CI](https://github.com/hassanahmed27/Devops-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/hassanahmed27/Devops-Project/actions/workflows/ci.yml)
+
 A small Flask + SQLite web app for the CS-4404 DevOps course project.
 
 ## Features
@@ -52,6 +54,21 @@ docker stop library
 docker rm library
 ```
 Without a volume, the data is lost when the container is removed.
+
+## CI (GitHub Actions)
+The workflow in `.github/workflows/ci.yml` runs on every push to any branch
+and on every pull request to `main`. On an `ubuntu-latest` runner it:
+
+1. Checks out the code
+2. Sets up Python 3.14.11 (same as the Dockerfile)
+3. Installs the dependencies
+4. Checks that all Python files compile
+5. Runs the tests with pytest
+6. Builds the Docker image
+7. Starts the container and checks with `curl` that the home page responds
+
+If any step fails, the run turns red and the badge above shows "failing".
+The pipeline uses no secrets and does not push or deploy anything.
 
 ## Configuration
 | Variable | Default | Meaning |
