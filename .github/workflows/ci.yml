@@ -1,0 +1,61 @@
+# CI pipeline for the Library Management System.
+# It installs, checks, tests and builds the app on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: ["**"]        # every branch
+  pull_request:
+    branches: [main]        # pull requests that target main
+
+permissions:
+  contents: read            # the workflow only needs to read the code
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14.11"   # same version as the Dockerfile
+          cache: pip                  # reuse downloaded packages between runs
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Check Python files compile
+        run: python -m compileall -q .
+
+      - name: Run tests
+        run: pytest -v
+
+      - name: Build Docker image
+        run: docker build -t library-app:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d -p 5000:5000 --name library-ci library-app:ci
+          # Try up to 10 times, because the app needs a moment to start.
+          for i in $(seq 1 10); do
+            if curl --silent --fail http://localhost:5000/ | grep "Library Management System"; then
+              echo "Home page responded on try $i."
+              exit 0
+            fi
+            echo "Not ready yet (try $i), waiting..."
+            sleep 2
+          done
+          echo "The app did not respond. Container logs:"
+          docker logs library-ci
+          exit 1
+
+      - name: Stop the container
+        if: always()                  # run even if an earlier step failed
+        run: docker rm -f library-ci || true
