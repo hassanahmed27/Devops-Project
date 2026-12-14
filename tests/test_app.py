@@ -54,6 +54,7 @@ def test_summary_counts(client):
 def test_empty_title_rejected(client):
     response = client.post("/add", data={"title": "", "author": "Someone"})
     assert response.status_code == 400
+    assert b"Title and author are both required." in response.data
     assert database.get_all_books() == []
 
 
