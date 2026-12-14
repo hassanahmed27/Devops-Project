@@ -1,0 +1,24 @@
+# Files Docker should NOT copy into the image.
+
+# Virtual environment (the image installs its own packages)
+venv/
+.venv/
+
+# Git history
+.git/
+.gitignore
+
+# Python and pytest cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local database files (the container makes its own)
+*.db
+
+# Secrets and local settings
+.env
+.claude/
+
+# Not needed to run the app
+screenshots/
