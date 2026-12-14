@@ -1,0 +1,17 @@
+name: library                       # project name (otherwise the folder name is used)
+
+services:
+  web:
+    build: .                        # build the image from the Dockerfile in this folder
+    image: library-app              # name of the image that gets built
+    container_name: library-web     # fixed, easy name for the container
+    ports:
+      - "5000:5000"                 # PC port 5000 -> container port 5000
+    environment:
+      DB_PATH: /app/data/library.db # app.py reads this to know where the database is
+    volumes:
+      - library-data:/app/data      # keep the database folder in a named volume
+    restart: unless-stopped         # restart after a crash or reboot, unless we stopped it
+
+volumes:
+  library-data:                     # named volume managed by Docker
