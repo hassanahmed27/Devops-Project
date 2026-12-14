@@ -38,6 +38,17 @@ def get_all_books():
     return books
 
 
+def get_stats():
+    """Return a dict with total, available and issued book counts."""
+    conn = get_connection()
+    total = conn.execute("SELECT COUNT(*) FROM books").fetchone()[0]
+    available = conn.execute(
+        "SELECT COUNT(*) FROM books WHERE status = ?", ("Available",)
+    ).fetchone()[0]
+    conn.close()
+    return {"total": total, "available": available, "issued": total - available}
+
+
 def add_book(title, author):
     conn = get_connection()
     # The ? placeholders keep user input separate from SQL (no SQL injection).
