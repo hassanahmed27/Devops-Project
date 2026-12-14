@@ -1,5 +1,6 @@
 """Tests for the Library Management System. Each test gets its own empty database."""
 import os
+import sqlite3
 import tempfile
 
 # app.py creates the database when it is imported, so point DB_PATH to a
@@ -65,3 +66,87 @@ def test_delete_book(client):
     assert response.status_code == 200
     assert b"Book deleted." in response.data
     assert database.get_all_books() == []
+
+
+# ---------- Issue / return ----------
+
+def add_one_book():
+    """Helper: add one book and return its id."""
+    database.add_book("Dune", "Frank Herbert")
+    return database.get_all_books()[0]["id"]
+
+
+def test_issue_book(client):
+    book_id = add_one_book()
+    response = client.post(
+        f"/issue/{book_id}", data={"borrower": "Ali"}, follow_redirects=True
+    )
+    assert response.status_code == 200
+    assert b"Book issued to Ali." in response.data
+
+    book = database.get_all_books()[0]
+    assert book["status"] == "Issued"
+    assert book["borrower"] == "Ali"
+    assert database.get_stats()["issued"] == 1
+
+
+def test_issue_requires_borrower(client):
+    book_id = add_one_book()
+    response = client.post(f"/issue/{book_id}", data={"borrower": "   "})
+    assert response.status_code == 400
+    assert b"Borrower name is required" in response.data
+    assert database.get_all_books()[0]["status"] == "Available"
+
+
+def test_cannot_issue_already_issued_book(client):
+    book_id = add_one_book()
+    client.post(f"/issue/{book_id}", data={"borrower": "Ali"})
+
+    response = client.post(f"/issue/{book_id}", data={"borrower": "Sara"})
+    assert response.status_code == 400
+    assert b"already issued" in response.data
+    assert database.get_all_books()[0]["borrower"] == "Ali"  # unchanged
+
+
+def test_return_book(client):
+    book_id = add_one_book()
+    client.post(f"/issue/{book_id}", data={"borrower": "Ali"})
+
+    response = client.post(f"/return/{book_id}", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"Book returned." in response.data
+
+    book = database.get_all_books()[0]
+    assert book["status"] == "Available"
+    assert book["borrower"] is None
+
+
+def test_cannot_delete_issued_book(client):
+    book_id = add_one_book()
+    client.post(f"/issue/{book_id}", data={"borrower": "Ali"})
+
+    response = client.post(f"/delete/{book_id}")
+    assert response.status_code == 400
+    assert b"Only available books can be deleted" in response.data
+    assert len(database.get_all_books()) == 1  # still there
+
+
+def test_old_database_gets_borrower_column(tmp_path, monkeypatch):
+    # Build a database the Milestone 1 way: no borrower column.
+    db_file = tmp_path / "old.db"
+    conn = sqlite3.connect(db_file)
+    conn.execute(
+        "CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "title TEXT NOT NULL, author TEXT NOT NULL, "
+        "status TEXT NOT NULL DEFAULT 'Available')"
+    )
+    conn.execute("INSERT INTO books (title, author) VALUES ('Old Book', 'Old Author')")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv("DB_PATH", str(db_file))
+    database.init_db()  # should add the column without losing data
+
+    books = database.get_all_books()
+    assert books[0]["title"] == "Old Book"
+    assert books[0]["borrower"] is None

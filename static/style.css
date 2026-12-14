@@ -179,14 +179,52 @@ input[type="text"]:focus {
     background: var(--primary-dark);
 }
 
-.btn-danger {
-    background: var(--danger);
+.btn-small {
     padding: 6px 14px;
     font-size: 0.9rem;
 }
 
+.btn-danger {
+    background: var(--danger);
+}
+
 .btn-danger:hover {
     background: var(--danger-dark);
+}
+
+.btn-issue {
+    background: var(--primary);
+}
+
+.btn-issue:hover {
+    background: var(--primary-dark);
+}
+
+.btn-return {
+    background: var(--success);
+}
+
+.btn-return:hover {
+    background: #236146;
+}
+
+/* ---------- Row actions (Issue / Return / Delete) ---------- */
+.actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.issue-form {
+    display: flex;
+    gap: 6px;
+}
+
+.issue-form input[type="text"] {
+    width: 140px;
+    padding: 6px 8px;
+    font-size: 0.9rem;
 }
 
 /* ---------- Table ---------- */
