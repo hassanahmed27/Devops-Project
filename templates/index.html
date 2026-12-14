@@ -34,6 +34,15 @@
 <section class="card">
     <h2>All books</h2>
 
+    <form action="{{ url_for('index') }}" method="get" class="search-form">
+        <input type="text" name="q" value="{{ query }}"
+               placeholder="Search by title or author" aria-label="Search books">
+        <button type="submit" class="btn btn-small btn-primary">Search</button>
+        {% if query %}
+        <a href="{{ url_for('index') }}" class="clear-link">Clear</a>
+        {% endif %}
+    </form>
+
     {% if books %}
     <div class="table-wrap">
         <table>
@@ -80,6 +89,12 @@
                 {% endfor %}
             </tbody>
         </table>
+    </div>
+    {% elif query %}
+    <div class="empty-state">
+        <p class="empty-icon">🔍</p>
+        <p><strong>No books match "{{ query }}".</strong></p>
+        <p>Try another word, or <a href="{{ url_for('index') }}">show all books</a>.</p>
     </div>
     {% else %}
     <div class="empty-state">
