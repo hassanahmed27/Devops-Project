@@ -227,6 +227,32 @@ input[type="text"]:focus {
     font-size: 0.9rem;
 }
 
+/* ---------- Search ---------- */
+.search-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.search-form input[type="text"] {
+    flex: 1;
+    min-width: 0;
+}
+
+.clear-link {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.clear-link:hover {
+    color: var(--danger);
+}
+
+.btn-small.btn-primary {
+    padding: 10px 16px; /* same height as the search box */
+}
+
 /* ---------- Table ---------- */
 .table-wrap {
     overflow-x: auto; /* lets the table scroll sideways on small screens */

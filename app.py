@@ -10,16 +10,21 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key")
 
 
-def show_home(status_code=200):
-    """Render the home page with the book list and summary counts."""
-    books = database.get_all_books()
+def show_home(status_code=200, query=""):
+    """Render the home page with the book list (or search results) and counts."""
+    if query:
+        books = database.search_books(query)
+    else:
+        books = database.get_all_books()
     stats = database.get_stats()
-    return render_template("index.html", books=books, stats=stats), status_code
+    return render_template("index.html", books=books, stats=stats, query=query), status_code
 
 
 @app.route("/")
 def index():
-    return show_home()
+    # The search box sends ?q=... in the URL (a GET request, nothing is changed).
+    query = request.args.get("q", "").strip()
+    return show_home(query=query)
 
 
 @app.route("/add", methods=["POST"])

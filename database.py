@@ -47,6 +47,18 @@ def get_all_books():
     return books
 
 
+def search_books(query):
+    """Find books whose title or author contains the query (case insensitive)."""
+    pattern = "%" + query.lower() + "%"  # % means "any text" in LIKE
+    conn = get_connection()
+    books = conn.execute(
+        "SELECT * FROM books WHERE LOWER(title) LIKE ? OR LOWER(author) LIKE ? ORDER BY id",
+        (pattern, pattern),
+    ).fetchall()
+    conn.close()
+    return books
+
+
 def get_stats():
     """Return a dict with total, available and issued book counts."""
     conn = get_connection()

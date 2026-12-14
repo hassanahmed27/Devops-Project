@@ -150,3 +150,49 @@ def test_old_database_gets_borrower_column(tmp_path, monkeypatch):
     books = database.get_all_books()
     assert books[0]["title"] == "Old Book"
     assert books[0]["borrower"] is None
+
+
+# ---------- Search ----------
+
+def add_search_books():
+    database.add_book("Clean Code", "Robert Martin")
+    database.add_book("Dune", "Frank Herbert")
+
+
+# We check the table cell (<td>...</td>), because "Clean Code" also appears
+# in the add form's placeholder text.
+
+def test_search_by_title(client):
+    add_search_books()
+    response = client.get("/?q=clean")
+    assert b"<td>Clean Code</td>" in response.data
+    assert b"<td>Dune</td>" not in response.data
+
+
+def test_search_by_author_case_insensitive(client):
+    add_search_books()
+    response = client.get("/?q=HERBERT")
+    assert b"<td>Dune</td>" in response.data
+    assert b"<td>Clean Code</td>" not in response.data
+
+
+def test_search_shows_clear_link(client):
+    add_search_books()
+    response = client.get("/?q=dune")
+    assert b"Clear" in response.data
+
+
+def test_search_no_match(client):
+    add_search_books()
+    response = client.get("/?q=zzzz")
+    assert response.status_code == 200
+    assert b"No books match" in response.data
+
+
+def test_search_is_safe_from_sql_injection(client):
+    add_search_books()
+    # If SQL were built with string joining, this could break the query.
+    response = client.get("/?q=' OR 1=1 --")
+    assert response.status_code == 200
+    assert b"No books match" in response.data
+    assert len(database.get_all_books()) == 2
